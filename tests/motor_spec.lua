@@ -78,4 +78,18 @@ return function (t)
     end
     esperar(llego, "un salto hacia la derecha tendría que dejarlo encima")
   end)
+
+  t("caminar hacia el foso hace caer al jugador y volver al inicio", function (esperar)
+    local m = motor.nuevo()
+    for _ = 1, 200 do m:actualizar(1 / 60, {}) end
+    local cayo = false
+    for _ = 1, 400 do
+      m:actualizar(1 / 60, { derecha = true })
+      if m.jugador.y > m.alto then cayo = true end
+      if cayo and m.jugador.x == m.inicio.x and m.jugador.y == m.inicio.y then break end
+    end
+    esperar(cayo, "debería caer por el foso derecho")
+    esperar(m.jugador.x == m.inicio.x and m.jugador.y == m.inicio.y, "al caer vuelve al punto de inicio")
+    esperar(m.jugador.vy == 0, "reinicia velocidad vertical al reaparecer")
+  end)
 end

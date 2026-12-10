@@ -22,7 +22,8 @@ function motor.nuevo(ancho, alto)
   m.ancho, m.alto = ancho or 960, alto or 540
   m.jugador = { x = 80, y = 100, vx = 0, vy = 0, w = 28, h = 36, enSuelo = false }
   m.plataformas = {
-    { x = 0,   y = m.alto - 40, w = m.ancho, h = 40 },   -- el suelo
+    -- El suelo deja un foso de 200 px a la derecha para que caerse del mapa sea posible jugando.
+    { x = 0,   y = m.alto - 40, w = m.ancho - 200, h = 40 },
     -- Cada escalón sube 90 px: el salto llega a unos 107 (IMPULSO² / 2·GRAVEDAD),
     -- así que con más de eso la plataforma se ve pero no se alcanza.
     { x = 220, y = m.alto - 130, w = 180, h = 18 },
