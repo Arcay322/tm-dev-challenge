@@ -17,12 +17,16 @@ return {
   },
   {
     nombre = "Islas",
+    anchoMundo = 1600,
     inicio = { x = 50, y = 360 },
     plataformas = {
-      { x = 20,  desdeAbajo = 60,  w = 170, h = 24 },
-      { x = 250, desdeAbajo = 125, w = 140, h = 18 },
-      { x = 450, desdeAbajo = 195, w = 140, h = 18 },
-      { x = 650, desdeAbajo = 135, w = 160, h = 18 },
+      { x = 20,   desdeAbajo = 60,  w = 170, h = 24 },
+      { x = 250,  desdeAbajo = 125, w = 140, h = 18 },
+      { x = 450,  desdeAbajo = 195, w = 140, h = 18 },
+      { x = 650,  desdeAbajo = 135, w = 160, h = 18 },
+      { x = 880,  desdeAbajo = 190, w = 150, h = 18 },
+      { x = 1100, desdeAbajo = 250, w = 160, h = 18 },
+      { x = 1340, desdeAbajo = 170, w = 200, h = 24 },
     },
   },
   {

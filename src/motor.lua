@@ -18,11 +18,27 @@ motor.niveles = nivelesDatos
 local GRAVEDAD = 1800      -- px/s²
 local VELOCIDAD = 260      -- px/s en horizontal
 local IMPULSO = 620        -- px/s al saltar
+local CAMARA_DEADZONE = 80 -- px a cada lado del centro sin mover la cámara
+local CAMARA_SUAVIZADO = 8 -- constante exponencial independiente de FPS
+
+local function limitarCamara(self, x)
+  local maxX = math.max(0, (self.anchoMundo or self.ancho) - self.ancho)
+  if x < 0 then return 0 end
+  if x > maxX then return maxX end
+  return x
+end
+
+local function centrarCamara(self)
+  local centroJugador = self.jugador.x + self.jugador.w * 0.5
+  self.camara.x = limitarCamara(self, centroJugador - self.ancho * 0.5)
+end
 
 --- Un mundo nuevo, cargando un nivel desde `data/niveles.lua`.
 function motor.nuevo(ancho, alto, indiceNivel)
   local m = setmetatable({}, motor)
   m.ancho, m.alto = ancho or 960, alto or 540
+  m.anchoMundo = m.ancho
+  m.camara = { x = 0 }
   m.jugador = {
     x = 0, y = 0, vx = 0, vy = 0, w = 28, h = 36,
     enSuelo = false, dobleSaltoDisponible = false, saltoPrevio = false,
@@ -45,6 +61,7 @@ function motor:cargarNivel(indice)
 
   self.nivelActual = indice
   self.nivelNombre = def.nombre or ("Nivel " .. indice)
+  self.anchoMundo = math.max(self.ancho, def.anchoMundo or self.ancho)
   self.plataformas = {}
   for i, p in ipairs(def.plataformas) do
     self.plataformas[i] = {
@@ -117,12 +134,33 @@ function motor:actualizar(dt, entrada)
     end
   end
 
-  -- No se sale por los lados.
+  -- No se sale por los lados del mundo.
   if j.x < 0 then j.x = 0 end
-  if j.x + j.w > self.ancho then j.x = self.ancho - j.w end
+  if j.x + j.w > self.anchoMundo then j.x = self.anchoMundo - j.w end
 
-  -- Si se cae del mundo, vuelve a empezar.
-  if j.y > self.alto + 200 then self:reiniciar() end
+  -- Si se cae del mundo, vuelve a empezar (y reubica la cámara sin barrido).
+  if j.y > self.alto + 200 then
+    self:reiniciar()
+    return self
+  end
+
+  -- Cámara horizontal con zona muerta (±CAMARA_DEADZONE) y suavizado exponencial.
+  local centroJugador = j.x + j.w * 0.5
+  local centroCamara = self.camara.x + self.ancho * 0.5
+  local objetivo = self.camara.x
+  if centroJugador > centroCamara + CAMARA_DEADZONE then
+    objetivo = centroJugador - CAMARA_DEADZONE - self.ancho * 0.5
+  elseif centroJugador < centroCamara - CAMARA_DEADZONE then
+    objetivo = centroJugador + CAMARA_DEADZONE - self.ancho * 0.5
+  end
+  objetivo = limitarCamara(self, objetivo)
+  if objetivo ~= self.camara.x then
+    local factor = 1 - math.exp(-CAMARA_SUAVIZADO * dt)
+    self.camara.x = self.camara.x + (objetivo - self.camara.x) * factor
+    if math.abs(objetivo - self.camara.x) < 0.05 then
+      self.camara.x = objetivo
+    end
+  end
 
   return self
 end
@@ -132,6 +170,7 @@ function motor:reiniciar()
   j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
   j.dobleSaltoDisponible = false
   j.saltoPrevio = false
+  centrarCamara(self)
 end
 
 return motor

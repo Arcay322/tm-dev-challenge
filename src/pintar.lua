@@ -5,6 +5,10 @@ local pintar = {}
 function pintar.mundo(m)
   love.graphics.clear(0.07, 0.08, 0.11)
 
+  local camX = m.camara and math.floor(m.camara.x + 0.5) or 0
+  love.graphics.push()
+  love.graphics.translate(-camX, 0)
+
   love.graphics.setColor(0.18, 0.21, 0.27)
   for _, p in ipairs(m.plataformas) do
     love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 3)
@@ -17,6 +21,8 @@ function pintar.mundo(m)
     love.graphics.setColor(0.31, 0.61, 0.98)
   end
   love.graphics.rectangle("fill", j.x, j.y, j.w, j.h, 4)
+
+  love.graphics.pop()
 
   love.graphics.setColor(0.55, 0.6, 0.7)
   love.graphics.print(

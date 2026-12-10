@@ -197,4 +197,50 @@ return function (t)
     esperar(m:cargarNivel(1) == true, "salta de vuelta al nivel 1")
     esperar(m.nivelActual == 1, "nivelActual vuelve a 1")
   end)
+
+  t("la cámara no tiembla al cambiar de dirección dentro de la zona muerta", function (esperar)
+    local m = motor.nuevo(960, 540, 2)
+    m.camara.x = 300
+    -- Colocar jugador centrado en la cámara, apoyado sobre la plataforma 4
+    local p4 = m.plataformas[4]
+    m.jugador.x = m.camara.x + m.ancho * 0.5 - m.jugador.w * 0.5
+    m.jugador.y = p4.y - m.jugador.h
+    m.jugador.vy = 0
+    local camInicial = m.camara.x
+
+    -- Cambios rápidos de dirección dentro de ±80 px
+    for i = 1, 20 do
+      local dir = (i % 2 == 0) and { derecha = true } or { izquierda = true }
+      m:actualizar(1 / 60, dir)
+      esperar(m.camara.x == camInicial, "la cámara no debe moverse dentro de la zona muerta")
+    end
+  end)
+
+  t("en nivel ancho la cámara sigue suavemente sin pasarse de los límites", function (esperar)
+    local m = motor.nuevo(960, 540, 2)
+    esperar(m.anchoMundo > m.ancho, "el nivel 2 debe ser más ancho que la ventana")
+    local maxCam = m.anchoMundo - m.ancho
+    -- Mover jugador cerca del final del mundo (sobre la última isla)
+    local ultima = m.plataformas[#m.plataformas]
+    m.jugador.x = ultima.x + 120
+    m.jugador.y = ultima.y - m.jugador.h
+    m.jugador.vy = 0
+
+    m:actualizar(1 / 60, {})
+    esperar(m.camara.x > 0 and m.camara.x < maxCam, "en un frame avanza gradualmente sin teletransportarse")
+
+    for _ = 1, 180 do m:actualizar(1 / 60, {}) end
+    esperar(m.camara.x >= maxCam - 1 and m.camara.x <= maxCam, "converge hasta el límite derecho sin pasarse")
+  end)
+
+  t("al reiniciar o cambiar de nivel la cámara se reubica directo en el jugador", function (esperar)
+    local m = motor.nuevo(960, 540, 2)
+    m.camara.x = 400
+    m:reiniciar()
+    esperar(m.camara.x == 0, "al reiniciar vuelve directo al inicio sin barrido")
+
+    m.camara.x = 400
+    m:cargarNivel(1)
+    esperar(m.camara.x == 0, "al cambiar de nivel se reubica directo en el nuevo inicio")
+  end)
 end
