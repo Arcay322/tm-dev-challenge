@@ -181,4 +181,20 @@ return function (t)
     m:siguienteNivel()
     esperar(m.nivelActual == 1, "después del último nivel vuelve al 1")
   end)
+
+  t("cargarNivel salta directo a niveles válidos e ignora índices fuera de rango", function (esperar)
+    local m = motor.nuevo()
+    esperar(m:cargarNivel(3) == true, "salta directamente al nivel 3")
+    esperar(m.nivelActual == 3, "nivelActual es 3")
+    m.jugador.x = 123
+
+    esperar(m:cargarNivel(0) == false, "ignora índice 0")
+    esperar(m:cargarNivel(4) == false, "ignora índice 4 fuera de rango")
+    esperar(m:cargarNivel(9) == false, "ignora índice 9 fuera de rango")
+    esperar(m.nivelActual == 3, "mantiene el nivel actual tras intentos fuera de rango")
+    esperar(m.jugador.x == 123, "no reinicia la posición del jugador al ignorar un índice inválido")
+
+    esperar(m:cargarNivel(1) == true, "salta de vuelta al nivel 1")
+    esperar(m.nivelActual == 1, "nivelActual vuelve a 1")
+  end)
 end

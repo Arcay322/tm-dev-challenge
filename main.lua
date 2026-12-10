@@ -204,12 +204,16 @@ function love.keypressed(tecla)
   -- Los requisitos se trabajan pegándoselos a tu agente de uno en uno, y en un
   -- lienzo no se pueden seleccionar con el ratón. Cada número copia el suyo;
   -- C los copia todos, para cuando quieras el panorama completo.
-  local n = tonumber(tecla)
+  local n = tonumber(tecla) or tonumber(tecla:match("^kp(%d)$"))
   if n and n >= 1 and n <= 9 then
-    local texto = requisitos.comoTexto(n)
-    if texto ~= "" then
-      love.system.setClipboardText(texto)
-      copiado, copiadoQue = 2.5, (requisitos.lista[n] or {}).id or ""
+    if panel and requisitos.run then
+      local texto = requisitos.comoTexto(n)
+      if texto ~= "" then
+        love.system.setClipboardText(texto)
+        copiado, copiadoQue = 2.5, (requisitos.lista[n] or {}).id or ""
+      end
+    else
+      pcall(function () mundo:cargarNivel(n) end)
     end
   end
   if tecla == "c" then

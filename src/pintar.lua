@@ -20,7 +20,7 @@ function pintar.mundo(m)
 
   love.graphics.setColor(0.55, 0.6, 0.7)
   love.graphics.print(
-    "flechas o A/D · espacio salta · N siguiente nivel · R reinicia · C copia · E entrega ya · " ..
+    "flechas o A/D · espacio salta · 1-9 o N nivel · R reinicia · C copia · E entrega · " ..
     "F5 recarga · TAB panel", 14, 12)
 
   local totalNiveles = m.niveles and #m.niveles or 1

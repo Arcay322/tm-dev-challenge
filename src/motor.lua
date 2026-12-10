@@ -28,19 +28,23 @@ function motor.nuevo(ancho, alto, indiceNivel)
     enSuelo = false, dobleSaltoDisponible = false, saltoPrevio = false,
   }
   m.niveles = nivelesDatos
-  m:cargarNivel(indiceNivel or 1)
+  if not m:cargarNivel(indiceNivel or 1) then
+    m:cargarNivel(1)
+  end
   return m
 end
 
---- Carga el nivel `indice` (cíclico) desde los datos de niveles.
+--- Carga el nivel `indice` desde los datos de niveles. Ignora índices fuera de rango.
 function motor:cargarNivel(indice)
   local total = #self.niveles
   assert(total > 0, "data/niveles.lua debe definir al menos un nivel")
-  local idx = ((indice - 1) % total) + 1
-  local def = self.niveles[idx]
+  if type(indice) ~= "number" or indice < 1 or indice > total or math.floor(indice) ~= indice then
+    return false
+  end
+  local def = self.niveles[indice]
 
-  self.nivelActual = idx
-  self.nivelNombre = def.nombre or ("Nivel " .. idx)
+  self.nivelActual = indice
+  self.nivelNombre = def.nombre or ("Nivel " .. indice)
   self.plataformas = {}
   for i, p in ipairs(def.plataformas) do
     self.plataformas[i] = {
@@ -52,12 +56,13 @@ function motor:cargarNivel(indice)
   end
   self.inicio = { x = def.inicio.x, y = def.inicio.y }
   self:reiniciar()
-  return self
+  return true
 end
 
 --- Avanza al siguiente nivel de forma cíclica (1 -> 2 -> 3 -> 1).
 function motor:siguienteNivel()
-  return self:cargarNivel((self.nivelActual or 1) + 1)
+  local siguiente = ((self.nivelActual or 1) % #self.niveles) + 1
+  return self:cargarNivel(siguiente)
 end
 
 local function solapan(a, b)
