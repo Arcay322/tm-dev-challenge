@@ -23,10 +23,12 @@ más que entregarlo a medias.
 
 - **R-13 (recorte y cambio por R-82):** Sin menú selector ni editor de niveles; los niveles 2 y 3 implementados en R-13 se retiraron explícitamente al llegar R-82 para acotar la demo a un solo nivel pulido.
 - **R-26 (recorte de alcance):** Solo seguimiento horizontal con zona muerta; sin cámara vertical ni look-ahead direccional para evitar complejidad innecesaria y mantener la estabilidad.
+- **R-70 (multijugador local a pantalla partida — descartado):** Llegó a ~1–2 minutos del cierre. Implementarlo bien exige refactorizar tres capas a la vez: duplicar estado, colisiones y reinicio en `src/motor.lua`, separar mapeo de controles en `main.lua` y renderizar doble cámara con viewports/scissor en `src/pintar.lua`. Intentarlo sin margen pondría en riesgo la estabilidad del juego jugable y de las 25 pruebas ya verificadas para la demo del lunes. Se corta de forma explícita para proteger software funcionando.
 
 ## Lo que me dio la IA y no verifiqué
 
 Si algo salió del modelo y no lo comprobaste, dilo aquí. **No resta.** Lo que no
 sobrevive es entregarlo como propio sin haberlo mirado.
 
-- (nada pendiente por ahora)
+- Todo lo implementado (R-02, R-13, R-20, R-23, R-93, R-26, R-82) fue verificado con `love . --test` (25/25 en verde) y probado a mano en la ventana del juego (`F5` / reinicio de `love .`).
+- **Sin probar a mano:** comportamiento visual al redimensionar la ventana dinámicamente (`love.resize`) en medio de la partida, y teclas del teclado numérico (`kp1`–`kp9`) añadidas en `main.lua` para R-93.
