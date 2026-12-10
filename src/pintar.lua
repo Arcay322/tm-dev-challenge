@@ -11,7 +11,11 @@ function pintar.mundo(m)
   end
 
   local j = m.jugador
-  love.graphics.setColor(0.31, 0.61, 0.98)
+  if j.saltosAereos and j.saltosAereos <= 0 then
+    love.graphics.setColor(0.20, 0.38, 0.68)
+  else
+    love.graphics.setColor(0.31, 0.61, 0.98)
+  end
   love.graphics.rectangle("fill", j.x, j.y, j.w, j.h, 4)
 
   love.graphics.setColor(0.55, 0.6, 0.7)

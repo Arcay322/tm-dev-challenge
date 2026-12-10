@@ -21,14 +21,46 @@ return function (t)
     esperar(m.jugador.y + m.jugador.h <= m.alto - 40 + 0.5, "no atraviesa el suelo")
   end)
 
-  t("solo salta si está apoyado", function (esperar)
+  t("mantener saltar en el aire no dispara doble salto accidental", function (esperar)
     local m = motor.nuevo()
     for _ = 1, 200 do m:actualizar(1 / 60, {}) end
     m:actualizar(1 / 60, { saltar = true })
     esperar(m.jugador.vy < 0, "el salto le da impulso hacia arriba")
     local vy = m.jugador.vy
     m:actualizar(1 / 60, { saltar = true })
-    esperar(m.jugador.vy > vy, "en el aire, saltar otra vez no hace nada")
+    esperar(m.jugador.vy > vy, "mantener pulsado no consume el doble salto")
+    esperar(m.jugador.saltosAereos == 1, "el salto aéreo sigue disponible")
+  end)
+
+  t("doble salto funciona con nueva pulsación y no permite triple salto", function (esperar)
+    local m = motor.nuevo()
+    for _ = 1, 200 do m:actualizar(1 / 60, {}) end
+    -- Primer salto desde el suelo
+    m:actualizar(1 / 60, { saltar = true })
+    -- Soltar espacio y dejar subir un poco
+    for _ = 1, 10 do m:actualizar(1 / 60, { saltar = false }) end
+    local vyAntes = m.jugador.vy
+    -- Segunda pulsación en el aire: doble salto
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.vy < vyAntes, "el doble salto aplica nuevo impulso hacia arriba")
+    esperar(m.jugador.saltosAereos == 0, "se consume la cuota de salto aéreo")
+    -- Soltar y volver a pulsar: tercer salto no debe ocurrir
+    m:actualizar(1 / 60, { saltar = false })
+    local vyAntesTercero = m.jugador.vy
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.vy > vyAntesTercero, "no permite un tercer salto en el aire")
+  end)
+
+  t("volver al suelo recupera el doble salto", function (esperar)
+    local m = motor.nuevo()
+    for _ = 1, 200 do m:actualizar(1 / 60, {}) end
+    m:actualizar(1 / 60, { saltar = true })
+    m:actualizar(1 / 60, { saltar = false })
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.saltosAereos == 0, "gastó el salto aéreo")
+    for _ = 1, 200 do m:actualizar(1 / 60, { saltar = false }) end
+    esperar(m.jugador.enSuelo, "aterrizó de nuevo")
+    esperar(m.jugador.saltosAereos == 1, "recuperó el salto aéreo al tocar suelo")
   end)
 
   t("no se sale por los lados", function (esperar)

@@ -23,7 +23,10 @@ local IMPULSO = 620        -- px/s al saltar
 function motor.nuevo(ancho, alto, indiceNivel)
   local m = setmetatable({}, motor)
   m.ancho, m.alto = ancho or 960, alto or 540
-  m.jugador = { x = 0, y = 0, vx = 0, vy = 0, w = 28, h = 36, enSuelo = false }
+  m.jugador = {
+    x = 0, y = 0, vx = 0, vy = 0, w = 28, h = 36,
+    enSuelo = false, saltosAereos = 1, saltoPrevio = false,
+  }
   m.niveles = nivelesDatos
   m:cargarNivel(indiceNivel or 1)
   return m
@@ -66,12 +69,19 @@ function motor:actualizar(dt, entrada)
   local j = self.jugador
   entrada = entrada or {}
 
+  local pulsarSalto = not not entrada.saltar
+  local nuevoSalto = pulsarSalto and not j.saltoPrevio
+  j.saltoPrevio = pulsarSalto
+
   j.vx = 0
   if entrada.izquierda then j.vx = -VELOCIDAD end
   if entrada.derecha then j.vx = VELOCIDAD end
-  if entrada.saltar and j.enSuelo then
+  if pulsarSalto and j.enSuelo then
     j.vy = -IMPULSO
     j.enSuelo = false
+  elseif nuevoSalto and not j.enSuelo and j.saltosAereos > 0 then
+    j.vy = -IMPULSO
+    j.saltosAereos = j.saltosAereos - 1
   end
 
   j.vy = j.vy + GRAVEDAD * dt
@@ -93,6 +103,7 @@ function motor:actualizar(dt, entrada)
         j.y = p.y - j.h
         j.vy = 0
         j.enSuelo = true
+        j.saltosAereos = 1
       elseif j.vy < 0 then
         j.y = p.y + p.h
         j.vy = 0
@@ -113,6 +124,8 @@ end
 function motor:reiniciar()
   local j = self.jugador
   j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
+  j.saltosAereos = 1
+  j.saltoPrevio = false
 end
 
 return motor
