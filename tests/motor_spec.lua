@@ -29,7 +29,7 @@ return function (t)
     local vy = m.jugador.vy
     m:actualizar(1 / 60, { saltar = true })
     esperar(m.jugador.vy > vy, "mantener pulsado no consume el doble salto")
-    esperar(m.jugador.saltosAereos == 1, "el salto aéreo sigue disponible")
+    esperar(m.jugador.dobleSaltoDisponible, "el doble salto sigue disponible")
   end)
 
   t("doble salto funciona con nueva pulsación y no permite triple salto", function (esperar)
@@ -43,7 +43,7 @@ return function (t)
     -- Segunda pulsación en el aire: doble salto
     m:actualizar(1 / 60, { saltar = true })
     esperar(m.jugador.vy < vyAntes, "el doble salto aplica nuevo impulso hacia arriba")
-    esperar(m.jugador.saltosAereos == 0, "se consume la cuota de salto aéreo")
+    esperar(not m.jugador.dobleSaltoDisponible, "se consume el doble salto")
     -- Soltar y volver a pulsar: tercer salto no debe ocurrir
     m:actualizar(1 / 60, { saltar = false })
     local vyAntesTercero = m.jugador.vy
@@ -51,16 +51,37 @@ return function (t)
     esperar(m.jugador.vy > vyAntesTercero, "no permite un tercer salto en el aire")
   end)
 
-  t("volver al suelo recupera el doble salto", function (esperar)
+  t("volver al suelo permite volver a hacer doble salto en el siguiente salto", function (esperar)
     local m = motor.nuevo()
     for _ = 1, 200 do m:actualizar(1 / 60, {}) end
     m:actualizar(1 / 60, { saltar = true })
     m:actualizar(1 / 60, { saltar = false })
     m:actualizar(1 / 60, { saltar = true })
-    esperar(m.jugador.saltosAereos == 0, "gastó el salto aéreo")
+    esperar(not m.jugador.dobleSaltoDisponible, "gastó el doble salto")
     for _ = 1, 200 do m:actualizar(1 / 60, { saltar = false }) end
     esperar(m.jugador.enSuelo, "aterrizó de nuevo")
-    esperar(m.jugador.saltosAereos == 1, "recuperó el salto aéreo al tocar suelo")
+    esperar(not m.jugador.dobleSaltoDisponible, "en suelo aún no está habilitado hasta saltar")
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(m.jugador.dobleSaltoDisponible, "al volver a saltar desde suelo se habilita el doble salto")
+  end)
+
+  t("caerse de un borde sin saltar no habilita doble salto en el aire", function (esperar)
+    local m = motor.nuevo()
+    local p1 = m.plataformas[2]
+    local j = m.jugador
+    j.x, j.y, j.vy = p1.x + p1.w - j.w, p1.y - j.h, 0
+    m:actualizar(1 / 60, {})
+    esperar(j.enSuelo, "empieza apoyado en la plataforma")
+    -- Camina hacia la derecha hasta salirse del borde sin saltar
+    for _ = 1, 30 do
+      m:actualizar(1 / 60, { derecha = true })
+      if not j.enSuelo then break end
+    end
+    esperar(not j.enSuelo, "ya está cayendo fuera de la plataforma")
+    esperar(not j.dobleSaltoDisponible, "caerse sin saltar no habilita doble salto")
+    local vyAntes = j.vy
+    m:actualizar(1 / 60, { saltar = true })
+    esperar(j.vy > vyAntes, "pulsar saltar en caída libre no aplica impulso")
   end)
 
   t("no se sale por los lados", function (esperar)

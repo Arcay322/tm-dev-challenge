@@ -25,7 +25,7 @@ function motor.nuevo(ancho, alto, indiceNivel)
   m.ancho, m.alto = ancho or 960, alto or 540
   m.jugador = {
     x = 0, y = 0, vx = 0, vy = 0, w = 28, h = 36,
-    enSuelo = false, saltosAereos = 1, saltoPrevio = false,
+    enSuelo = false, dobleSaltoDisponible = false, saltoPrevio = false,
   }
   m.niveles = nivelesDatos
   m:cargarNivel(indiceNivel or 1)
@@ -79,9 +79,10 @@ function motor:actualizar(dt, entrada)
   if pulsarSalto and j.enSuelo then
     j.vy = -IMPULSO
     j.enSuelo = false
-  elseif nuevoSalto and not j.enSuelo and j.saltosAereos > 0 then
+    j.dobleSaltoDisponible = true
+  elseif nuevoSalto and not j.enSuelo and j.dobleSaltoDisponible then
     j.vy = -IMPULSO
-    j.saltosAereos = j.saltosAereos - 1
+    j.dobleSaltoDisponible = false
   end
 
   j.vy = j.vy + GRAVEDAD * dt
@@ -103,7 +104,7 @@ function motor:actualizar(dt, entrada)
         j.y = p.y - j.h
         j.vy = 0
         j.enSuelo = true
-        j.saltosAereos = 1
+        j.dobleSaltoDisponible = false
       elseif j.vy < 0 then
         j.y = p.y + p.h
         j.vy = 0
@@ -124,7 +125,7 @@ end
 function motor:reiniciar()
   local j = self.jugador
   j.x, j.y, j.vx, j.vy, j.enSuelo = self.inicio.x, self.inicio.y, 0, 0, false
-  j.saltosAereos = 1
+  j.dobleSaltoDisponible = false
   j.saltoPrevio = false
 end
 
