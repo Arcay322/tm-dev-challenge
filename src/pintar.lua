@@ -26,12 +26,13 @@ function pintar.mundo(m)
 
   love.graphics.setColor(0.55, 0.6, 0.7)
   love.graphics.print(
-    "flechas o A/D · espacio salta · 1-9 o N nivel · R reinicia · C copia · E entrega · " ..
+    "flechas o A/D · espacio salta · R reinicia · C copia · E entrega · " ..
     "F5 recarga · TAB panel", 14, 12)
 
   local totalNiveles = m.niveles and #m.niveles or 1
-  local etiquetaNivel = ("Nivel %d/%d: %s"):format(
-    m.nivelActual or 1, totalNiveles, m.nivelNombre or "")
+  local etiquetaNivel = totalNiveles > 1
+    and ("Nivel %d/%d: %s"):format(m.nivelActual or 1, totalNiveles, m.nivelNombre or "")
+    or ("Nivel: %s"):format(m.nivelNombre or "Demo")
   love.graphics.setColor(0.85, 0.9, 0.98)
   love.graphics.print(etiquetaNivel, 14, 32)
   love.graphics.setColor(1, 1, 1)

@@ -13,14 +13,15 @@ Formato libre; el contenido importa más que la forma.
 - **R-20:** El doble salto usa detección de flanco de subida (`saltoPrevio`) para que mantener pulsado espacio no dispare el segundo salto accidentalmente, y aplica el mismo impulso vertical (`IMPULSO = 620`). Visualmente se oscurece sutilmente el tono del personaje cuando está en el aire sin salto aéreo disponible (sin partículas). *(El supuesto inicial de permitir 1 salto aéreo al caer de un borde sin saltar fue reemplazado por R-23.)*
 - **R-23:** Reemplaza el supuesto anterior de R-20 sobre caer desde un borde: `dobleSaltoDisponible` arranca en `false`, solo pasa a `true` al ejecutar el primer salto estando apoyado (`enSuelo == true`), y vuelve a `false` al usar el doble salto, aterrizar o reiniciar. Caerse caminando de una plataforma o borde no habilita salto en el aire.
 - **R-93:** Conflicto de teclas `1-9` con el panel de requisitos del reto (que usa `1-9` para copiar requisitos al portapapeles). Resolución: cuando el panel está visible en modo `--run`, `1-9` sigue copiando requisitos para no romper la infraestructura y `N` cambia de nivel; cuando el panel está oculto con `TAB` o en ejecución normal (`love .` sin partida), `1-9` (y teclado numérico) salta directo al nivel correspondiente. `cargarNivel(n)` ignora índices fuera de rango (`0`, `4-9`) devolviendo `false` sin alterar el estado actual.
-- **R-26:** Cámara horizontal en `src/motor.lua` con zona muerta (`±80 px` respecto al centro de pantalla) para evitar temblor al cambiar de dirección, y suavizado exponencial independiente de FPS (`1 - math.exp(-8 * dt)`) acotado a `[0, anchoMundo - ancho]`. Al reiniciar o cambiar de nivel se reubica directo en el jugador. Ensanché el Nivel 2 (`Islas`) a `anchoMundo = 1600` con 3 islas adicionales para que el desplazamiento sea visible y jugable; Nivel 1 queda en `960` para preservar tests base.
+- **R-26:** Cámara horizontal en `src/motor.lua` con zona muerta (`±80 px` respecto al centro de pantalla) para evitar temblor al cambiar de dirección, y suavizado exponencial independiente de FPS (`1 - math.exp(-8 * dt)`) acotado a `[0, anchoMundo - ancho]`. Al reiniciar o cambiar de nivel se reubica directo en el jugador.
+- **R-82:** Reemplaza los 3 niveles de R-13 por **1 solo nivel de demo** cargado desde `data/niveles.lua` (conservando la arquitectura de datos de R-13). El nivel único mantiene la geometría inicial (suelo, 2 plataformas base y foso jugable) y se extiende a `anchoMundo = 1600` tras el foso para que el doble salto (R-20/R-23) y la cámara suave (R-26) sigan luciéndose en una sola partida. `cargarNivel(2..9)` sigue ignorando índices fuera de rango de forma segura.
 
 ## Lo que dejé fuera, y por qué
 
 Lo mismo, para lo que no hiciste. Dejar algo fuera con el motivo escrito puntúa
 más que entregarlo a medias.
 
-- **R-13 (recorte de alcance):** Sin menú selector de niveles ni editor de niveles; basta el cambio cíclico con `N` para mantener el foco en jugabilidad y estabilidad.
+- **R-13 (recorte y cambio por R-82):** Sin menú selector ni editor de niveles; los niveles 2 y 3 implementados en R-13 se retiraron explícitamente al llegar R-82 para acotar la demo a un solo nivel pulido.
 - **R-26 (recorte de alcance):** Solo seguimiento horizontal con zona muerta; sin cámara vertical ni look-ahead direccional para evitar complejidad innecesaria y mantener la estabilidad.
 
 ## Lo que me dio la IA y no verifiqué

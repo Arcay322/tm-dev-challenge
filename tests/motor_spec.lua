@@ -146,65 +146,40 @@ return function (t)
     esperar(m.jugador.vy == 0, "reinicia velocidad vertical al reaparecer")
   end)
 
-  t("carga al menos tres niveles distintos desde data/niveles.lua", function (esperar)
+  t("carga exactamente un nivel válido desde data/niveles.lua", function (esperar)
     local datos = require("data.niveles")
-    esperar(#datos >= 3, "debe haber al menos 3 niveles en data/niveles.lua")
+    esperar(#datos == 1, "R-82 deja exactamente 1 nivel en data/niveles.lua")
 
-    local firmas = {}
-    for i = 1, #datos do
-      local m = motor.nuevo(960, 540, i)
-      esperar(#m.plataformas >= 2, "nivel " .. i .. " debe tener plataformas")
-      local partes = {}
-      for _, p in ipairs(m.plataformas) do
-        partes[#partes + 1] = ("%d:%d:%d:%d"):format(p.x, p.y, p.w, p.h)
-      end
-      local firma = table.concat(partes, "|")
-      esperar(not firmas[firma], "nivel " .. i .. " repite geometría de otro nivel")
-      firmas[firma] = true
-    end
+    local m = motor.nuevo(960, 540, 1)
+    esperar(m.nivelActual == 1, "empieza en el nivel único")
+    esperar(#m.plataformas >= 3, "el nivel único tiene suelo y plataformas")
+    esperar(m.anchoMundo > m.ancho, "el nivel único es ancho para probar la cámara")
   end)
 
-  t("cambiar de nivel actualiza plataformas, inicio y cicla al final", function (esperar)
+  t("cargarNivel y siguienteNivel son seguros con un solo nivel e ignoran 2..9", function (esperar)
     local m = motor.nuevo()
-    esperar(m.nivelActual == 1, "empieza en el nivel 1")
-    local p1x = m.plataformas[1].x
-    local inicio1x = m.inicio.x
-
-    m:siguienteNivel()
-    esperar(m.nivelActual == 2, "avanza al nivel 2")
-    esperar(m.plataformas[1].x ~= p1x or m.inicio.x ~= inicio1x, "nivel 2 cambia plataformas o inicio")
-    esperar(m.jugador.x == m.inicio.x and m.jugador.y == m.inicio.y, "coloca al jugador en el inicio del nivel 2")
-
-    m:siguienteNivel()
-    esperar(m.nivelActual == 3, "avanza al nivel 3")
-
-    m:siguienteNivel()
-    esperar(m.nivelActual == 1, "después del último nivel vuelve al 1")
-  end)
-
-  t("cargarNivel salta directo a niveles válidos e ignora índices fuera de rango", function (esperar)
-    local m = motor.nuevo()
-    esperar(m:cargarNivel(3) == true, "salta directamente al nivel 3")
-    esperar(m.nivelActual == 3, "nivelActual es 3")
     m.jugador.x = 123
 
     esperar(m:cargarNivel(0) == false, "ignora índice 0")
-    esperar(m:cargarNivel(4) == false, "ignora índice 4 fuera de rango")
+    esperar(m:cargarNivel(2) == false, "ignora índice 2 fuera de rango")
     esperar(m:cargarNivel(9) == false, "ignora índice 9 fuera de rango")
-    esperar(m.nivelActual == 3, "mantiene el nivel actual tras intentos fuera de rango")
-    esperar(m.jugador.x == 123, "no reinicia la posición del jugador al ignorar un índice inválido")
+    esperar(m.nivelActual == 1, "mantiene el nivel único tras intentos fuera de rango")
+    esperar(m.jugador.x == 123, "no altera al jugador al ignorar índices inválidos")
 
-    esperar(m:cargarNivel(1) == true, "salta de vuelta al nivel 1")
-    esperar(m.nivelActual == 1, "nivelActual vuelve a 1")
+    esperar(m:cargarNivel(1) == true, "recarga el nivel 1 de forma válida")
+    esperar(m.jugador.x == m.inicio.x, "cargarNivel(1) coloca al jugador en el inicio")
+
+    esperar(m:siguienteNivel() == true, "siguienteNivel cicla seguro sobre el nivel único")
+    esperar(m.nivelActual == 1, "sigue en el nivel 1")
   end)
 
   t("la cámara no tiembla al cambiar de dirección dentro de la zona muerta", function (esperar)
-    local m = motor.nuevo(960, 540, 2)
-    m.camara.x = 300
-    -- Colocar jugador centrado en la cámara, apoyado sobre la plataforma 4
-    local p4 = m.plataformas[4]
+    local m = motor.nuevo(960, 540, 1)
+    m.camara.x = 200
+    -- Colocar jugador centrado en la cámara (x = 200 + 480 - 14 = 666), apoyado en el suelo
+    local suelo = m.plataformas[1]
     m.jugador.x = m.camara.x + m.ancho * 0.5 - m.jugador.w * 0.5
-    m.jugador.y = p4.y - m.jugador.h
+    m.jugador.y = suelo.y - m.jugador.h
     m.jugador.vy = 0
     local camInicial = m.camara.x
 
@@ -217,12 +192,12 @@ return function (t)
   end)
 
   t("en nivel ancho la cámara sigue suavemente sin pasarse de los límites", function (esperar)
-    local m = motor.nuevo(960, 540, 2)
-    esperar(m.anchoMundo > m.ancho, "el nivel 2 debe ser más ancho que la ventana")
+    local m = motor.nuevo(960, 540, 1)
+    esperar(m.anchoMundo > m.ancho, "el nivel debe ser más ancho que la ventana")
     local maxCam = m.anchoMundo - m.ancho
-    -- Mover jugador cerca del final del mundo (sobre la última isla)
+    -- Mover jugador cerca del final del mundo (sobre la última plataforma)
     local ultima = m.plataformas[#m.plataformas]
-    m.jugador.x = ultima.x + 120
+    m.jugador.x = ultima.x + 100
     m.jugador.y = ultima.y - m.jugador.h
     m.jugador.vy = 0
 
@@ -233,14 +208,14 @@ return function (t)
     esperar(m.camara.x >= maxCam - 1 and m.camara.x <= maxCam, "converge hasta el límite derecho sin pasarse")
   end)
 
-  t("al reiniciar o cambiar de nivel la cámara se reubica directo en el jugador", function (esperar)
-    local m = motor.nuevo(960, 540, 2)
+  t("al reiniciar o recargar el nivel la cámara se reubica directo en el jugador", function (esperar)
+    local m = motor.nuevo(960, 540, 1)
     m.camara.x = 400
     m:reiniciar()
     esperar(m.camara.x == 0, "al reiniciar vuelve directo al inicio sin barrido")
 
     m.camara.x = 400
     m:cargarNivel(1)
-    esperar(m.camara.x == 0, "al cambiar de nivel se reubica directo en el nuevo inicio")
+    esperar(m.camara.x == 0, "al recargar el nivel se reubica directo en el inicio")
   end)
 end
