@@ -9,28 +9,52 @@
   aquí, casi seguro que la lógica se está mezclando con el dibujo.
 ]]
 
+local nivelesDatos = require("data.niveles")
+
 local motor = {}
 motor.__index = motor
+motor.niveles = nivelesDatos
 
 local GRAVEDAD = 1800      -- px/s²
 local VELOCIDAD = 260      -- px/s en horizontal
 local IMPULSO = 620        -- px/s al saltar
 
---- Un mundo nuevo, con su suelo y sus plataformas.
-function motor.nuevo(ancho, alto)
+--- Un mundo nuevo, cargando un nivel desde `data/niveles.lua`.
+function motor.nuevo(ancho, alto, indiceNivel)
   local m = setmetatable({}, motor)
   m.ancho, m.alto = ancho or 960, alto or 540
-  m.jugador = { x = 80, y = 100, vx = 0, vy = 0, w = 28, h = 36, enSuelo = false }
-  m.plataformas = {
-    -- El suelo deja un foso de 200 px a la derecha para que caerse del mapa sea posible jugando.
-    { x = 0,   y = m.alto - 40, w = m.ancho - 200, h = 40 },
-    -- Cada escalón sube 90 px: el salto llega a unos 107 (IMPULSO² / 2·GRAVEDAD),
-    -- así que con más de eso la plataforma se ve pero no se alcanza.
-    { x = 220, y = m.alto - 130, w = 180, h = 18 },
-    { x = 480, y = m.alto - 220, w = 200, h = 18 },
-  }
-  m.inicio = { x = m.jugador.x, y = m.jugador.y }
+  m.jugador = { x = 0, y = 0, vx = 0, vy = 0, w = 28, h = 36, enSuelo = false }
+  m.niveles = nivelesDatos
+  m:cargarNivel(indiceNivel or 1)
   return m
+end
+
+--- Carga el nivel `indice` (cíclico) desde los datos de niveles.
+function motor:cargarNivel(indice)
+  local total = #self.niveles
+  assert(total > 0, "data/niveles.lua debe definir al menos un nivel")
+  local idx = ((indice - 1) % total) + 1
+  local def = self.niveles[idx]
+
+  self.nivelActual = idx
+  self.nivelNombre = def.nombre or ("Nivel " .. idx)
+  self.plataformas = {}
+  for i, p in ipairs(def.plataformas) do
+    self.plataformas[i] = {
+      x = p.x,
+      y = p.y or (self.alto - (p.desdeAbajo or 0)),
+      w = p.w,
+      h = p.h,
+    }
+  end
+  self.inicio = { x = def.inicio.x, y = def.inicio.y }
+  self:reiniciar()
+  return self
+end
+
+--- Avanza al siguiente nivel de forma cíclica (1 -> 2 -> 3 -> 1).
+function motor:siguienteNivel()
+  return self:cargarNivel((self.nivelActual or 1) + 1)
 end
 
 local function solapan(a, b)

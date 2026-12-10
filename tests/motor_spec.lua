@@ -92,4 +92,40 @@ return function (t)
     esperar(m.jugador.x == m.inicio.x and m.jugador.y == m.inicio.y, "al caer vuelve al punto de inicio")
     esperar(m.jugador.vy == 0, "reinicia velocidad vertical al reaparecer")
   end)
+
+  t("carga al menos tres niveles distintos desde data/niveles.lua", function (esperar)
+    local datos = require("data.niveles")
+    esperar(#datos >= 3, "debe haber al menos 3 niveles en data/niveles.lua")
+
+    local firmas = {}
+    for i = 1, #datos do
+      local m = motor.nuevo(960, 540, i)
+      esperar(#m.plataformas >= 2, "nivel " .. i .. " debe tener plataformas")
+      local partes = {}
+      for _, p in ipairs(m.plataformas) do
+        partes[#partes + 1] = ("%d:%d:%d:%d"):format(p.x, p.y, p.w, p.h)
+      end
+      local firma = table.concat(partes, "|")
+      esperar(not firmas[firma], "nivel " .. i .. " repite geometría de otro nivel")
+      firmas[firma] = true
+    end
+  end)
+
+  t("cambiar de nivel actualiza plataformas, inicio y cicla al final", function (esperar)
+    local m = motor.nuevo()
+    esperar(m.nivelActual == 1, "empieza en el nivel 1")
+    local p1x = m.plataformas[1].x
+    local inicio1x = m.inicio.x
+
+    m:siguienteNivel()
+    esperar(m.nivelActual == 2, "avanza al nivel 2")
+    esperar(m.plataformas[1].x ~= p1x or m.inicio.x ~= inicio1x, "nivel 2 cambia plataformas o inicio")
+    esperar(m.jugador.x == m.inicio.x and m.jugador.y == m.inicio.y, "coloca al jugador en el inicio del nivel 2")
+
+    m:siguienteNivel()
+    esperar(m.nivelActual == 3, "avanza al nivel 3")
+
+    m:siguienteNivel()
+    esperar(m.nivelActual == 1, "después del último nivel vuelve al 1")
+  end)
 end

@@ -49,7 +49,9 @@ local INFRA = {
 local function recargar()
   local sueltos = {}
   for nombre in pairs(package.loaded) do
-    if type(nombre) == "string" and nombre:match("^src%.") and not INFRA[nombre] then
+    if type(nombre) == "string"
+      and (nombre:match("^src%.") or nombre:match("^data%."))
+      and not INFRA[nombre] then
       sueltos[#sueltos + 1] = nombre
     end
   end
@@ -59,7 +61,8 @@ local function recargar()
   local ok, err = pcall(function ()
     motor = require("src.motor")
     pintar = require("src.pintar")
-    local nuevo = motor.nuevo(love.graphics.getWidth(), love.graphics.getHeight())
+    local nivelPrevio = mundo and mundo.nivelActual or 1
+    local nuevo = motor.nuevo(love.graphics.getWidth(), love.graphics.getHeight(), nivelPrevio)
     -- Se conserva dónde estabas: recargar no debería devolverte al principio.
     if mundo and mundo.jugador and nuevo.jugador then
       nuevo.jugador.x, nuevo.jugador.y = mundo.jugador.x, mundo.jugador.y
@@ -177,7 +180,7 @@ function love.draw()
 
   if recargado > 0 then
     love.graphics.setColor(0.5, 0.85, 0.6)
-    love.graphics.print("recargado", 14, 34)
+    love.graphics.print("recargado", 14, 54)
     love.graphics.setColor(1, 1, 1)
   end
   if panel then pintar.requisitos(requisitos, copiado > 0 and copiadoQue or nil) end
@@ -197,6 +200,7 @@ function love.keypressed(tecla)
   -- acabado y probado no gana nada mirando el reloj.
   if tecla == "e" then decision.terminarYa(requisitos) end
   if tecla == "r" then fallo = nil; pcall(function () mundo:reiniciar() end) end
+  if tecla == "n" then fallo = nil; pcall(function () mundo:siguienteNivel() end) end
   -- Los requisitos se trabajan pegándoselos a tu agente de uno en uno, y en un
   -- lienzo no se pueden seleccionar con el ratón. Cada número copia el suyo;
   -- C los copia todos, para cuando quieras el panorama completo.
